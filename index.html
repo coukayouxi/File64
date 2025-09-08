@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件转Base64工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .upload-area {
+            padding: 40px;
+            text-align: center;
+            border: 3px dashed #ddd;
+            border-radius: 10px;
+            margin: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background-color: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background-color: #eef1ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .browse-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .browse-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .result-area {
+            padding: 0 40px 40px;
+            display: none;
+        }
+
+        .file-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .file-info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .file-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .preview-area {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .preview-content {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .base64-area {
+            margin: 20px 0;
+        }
+
+        .base64-textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .base64-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .copy-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .copy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .copy-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #ffeaa7;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .upload-area {
+                padding: 20px;
+                margin: 20px;
+            }
+            
+            .result-area {
+                padding: 0 20px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 文件转Base64工具</h1>
+            <p>上传任意文件自动转换为Base64编码</p>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">⬆️</div>
+            <div class="upload-text">拖拽文件到此处或点击选择文件</div>
+            <button class="browse-btn" id="browseBtn">选择文件</button>
+            <input type="file" class="file-input" id="fileInput" accept="*/*">
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <div class="file-info">
+                <div class="file-info-item">
+                    <span>文件名:</span>
+                    <span id="fileName"></span>
+                </div>
+                <div class="file-info-item">
+                    <span>文件类型:</span>
+                    <span id="fileType"></span>
+                </div>
+                <div class="file-info-item">
+                    <span>文件大小:</span>
+                    <span id="fileSize"></span>
+                </div>
+                <div class="file-info-item">
+                    <span>Base64大小:</span>
+                    <span id="base64Size"></span>
+                </div>
+            </div>
+
+            <div class="warning" id="warningArea">
+                ⚠️ 文件大于2KB，仅提供复制功能，不支持预览
+            </div>
+
+            <div class="preview-area" id="previewArea">
+                <h3>文件预览:</h3>
+                <div id="previewContent"></div>
+            </div>
+
+            <div class="base64-area">
+                <h3>Base64编码:</h3>
+                <textarea class="base64-textarea" id="base64Result" readonly placeholder="Base64编码将显示在这里..."></textarea>
+                <button class="copy-btn" id="copyBtn">
+                    <span>📋 复制到剪贴板</span>
+                </button>
+            </div>
+
+            <div class="status" id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const browseBtn = document.getElementById('browseBtn');
+        const resultArea = document.getElementById('resultArea');
+        const fileName = document.getElementById('fileName');
+        const fileType = document.getElementById('fileType');
+        const fileSize = document.getElementById('fileSize');
+        const base64Size = document.getElementById('base64Size');
+        const previewArea = document.getElementById('previewArea');
+        const previewContent = document.getElementById('previewContent');
+        const base64Result = document.getElementById('base64Result');
+        const copyBtn = document.getElementById('copyBtn');
+        const status = document.getElementById('status');
+        const warningArea = document.getElementById('warningArea');
+
+        // 事件监听
+        browseBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // 拖拽上传功能
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        // 点击上传区域也可以选择文件
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target !== browseBtn) {
+                fileInput.click();
+            }
+        });
+
+        // 复制按钮事件
+        copyBtn.addEventListener('click', copyToClipboard);
+
+        // 处理文件选择
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // 显示文件信息
+            fileName.textContent = file.name;
+            fileType.textContent = file.type || '未知';
+            fileSize.textContent = formatFileSize(file.size);
+
+            // 显示结果区域
+            resultArea.style.display = 'block';
+
+            // 检查文件大小是否大于2KB
+            const isLargeFile = file.size > 2048;
+            
+            if (isLargeFile) {
+                warningArea.style.display = 'block';
+                previewArea.style.display = 'none';
+            } else {
+                warningArea.style.display = 'none';
+                previewArea.style.display = 'block';
+            }
+
+            // 读取文件并转换为Base64
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const base64String = e.target.result;
+                base64Result.value = base64String;
+                base64Size.textContent = formatFileSize(base64String.length);
+
+                // 如果是小文件，显示预览
+                if (!isLargeFile) {
+                    showPreview(file, base64String);
+                }
+
+                // 滚动到结果区域
+                resultArea.scrollIntoView({ behavior: 'smooth' });
+            };
+
+            reader.onerror = function() {
+                showStatus('文件读取失败，请重试', 'error');
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // 显示预览
+        function showPreview(file, base64String) {
+            previewContent.innerHTML = '';
+
+            const fileType = file.type.split('/')[0];
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+
+            switch (fileType) {
+                case 'image':
+                    const img = document.createElement('img');
+                    img.src = base64String;
+                    img.className = 'preview-content';
+                    img.alt = file.name;
+                    previewContent.appendChild(img);
+                    break;
+                    
+                case 'video':
+                    const video = document.createElement('video');
+                    video.src = base64String;
+                    video.className = 'preview-content';
+                    video.controls = true;
+                    previewContent.appendChild(video);
+                    break;
+                    
+                case 'audio':
+                    const audio = document.createElement('audio');
+                    audio.src = base64String;
+                    audio.controls = true;
+                    previewContent.appendChild(audio);
+                    break;
+                    
+                default:
+                    // 文本文件预览
+                    if (['txt', 'json', 'xml', 'html', 'css', 'js', 'md'].includes(fileExtension)) {
+                        const textContent = atob(base64String.split(',')[1]);
+                        const pre = document.createElement('pre');
+                        pre.style.textAlign = 'left';
+                        pre.style.padding = '15px';
+                        pre.style.background = '#f8f9fa';
+                        pre.style.borderRadius = '8px';
+                        pre.style.maxHeight = '200px';
+                        pre.style.overflow = 'auto';
+                        pre.textContent = textContent.substring(0, 1000) + (textContent.length > 1000 ? '...' : '');
+                        previewContent.appendChild(pre);
+                    } else {
+                        previewContent.innerHTML = '<p>此文件类型不支持预览</p>';
+                    }
+                    break;
+            }
+        }
+
+        // 复制到剪贴板
+        function copyToClipboard() {
+            if (!base64Result.value) return;
+
+            base64Result.select();
+            base64Result.setSelectionRange(0, 99999);
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showStatus('✅ Base64编码已复制到剪贴板！', 'success');
+                    copyBtn.innerHTML = '<span>✅ 已复制</span>';
+                    setTimeout(() => {
+                        copyBtn.innerHTML = '<span>📋 复制到剪贴板</span>';
+                    }, 2000);
+                } else {
+                    throw new Error('复制失败');
+                }
+            } catch (err) {
+                // 使用现代API作为备选方案
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(base64Result.value).then(() => {
+                        showStatus('✅ Base64编码已复制到剪贴板！', 'success');
+                        copyBtn.innerHTML = '<span>✅ 已复制</span>';
+                        setTimeout(() => {
+                            copyBtn.innerHTML = '<span>📋 复制到剪贴板</span>';
+                        }, 2000);
+                    }).catch(() => {
+                        showStatus('❌ 复制失败，请手动复制', 'error');
+                    });
+                } else {
+                    showStatus('❌ 浏览器不支持复制功能，请手动复制', 'error');
+                }
+            }
+        }
+
+        // 显示状态信息
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = 'status ' + type;
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 3000);
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 可以在这里添加初始化代码
+        });
+    </script>
+</body>
+</html>
